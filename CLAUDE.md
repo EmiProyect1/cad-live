@@ -17,7 +17,7 @@ Edición colaborativa en tiempo real para SketchUp 2026 (Windows). Más adelante
 ## Comandos
 
 - Pruebas del servidor: `cd server && npm test`
-- Lógica del plugin: en la Consola Ruby de SketchUp, `load 'RUTA/sketchup/test/logic_check.rb'`. Debe imprimir `OK`.
+- Lógica del plugin: `ruby sketchup/test/logic_check.rb` (Ruby 3.2, la versión de SketchUp; en esta PC está en `C:\Ruby32-x64`). También se puede cargar en la Consola Ruby de SketchUp con `load`. Debe imprimir `OK`.
 
 ## Reglas
 
