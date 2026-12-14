@@ -26,9 +26,17 @@ copy .env.example .env
 npm start
 ```
 
-## Pruebas
+## Probar la fase 0
+
+1. Arranca el servidor (ver arriba). Para trabajar entre varias PCs, sigue [docs/tailscale.md](docs/tailscale.md).
+2. Instala la extensión: copia `sketchup/cad_live.rb` y la carpeta `sketchup/cad_live/` en `%APPDATA%\SketchUp\SketchUp 2026\SketchUp\Plugins`.
+3. Sigue la lista de prueba de [docs/pruebas/fase0.md](docs/pruebas/fase0.md).
+
+## Pruebas automáticas
 
 ```powershell
 cd server
 npm test
 ```
+
+Lógica del plugin (Ruby 3.2): `ruby sketchup/test/logic_check.rb` debe imprimir `OK`.
