@@ -6,3 +6,4 @@ node_modules/
 *.crt
 *.key
 sketchup/test/e2e/out/
+dist/
