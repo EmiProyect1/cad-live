@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>cad-live</title>
+  <style>
+    body { font: 13px/1.4 "Segoe UI", sans-serif; margin: 12px; color: #222; }
+    label { display: block; margin-bottom: 8px; }
+    input { display: block; width: 100%; box-sizing: border-box; padding: 4px; margin-top: 2px; }
+    button { padding: 6px 14px; }
+    #status { font-weight: 600; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+    h2 { font-size: 13px; margin: 16px 0 4px; }
+  </style>
+</head>
+<body>
+  <label>Servidor
+    <input id="url" placeholder="wss://servidor.tu-tailnet.ts.net:8443" autocomplete="off">
+  </label>
+  <label>Tu nombre
+    <input id="name" maxlength="40" autocomplete="off">
+  </label>
+  <button id="connect" type="button">Conectar</button>
+  <p id="status" role="status">Desconectado</p>
+  <h2>Conectados</h2>
+  <ul id="users"></ul>
+  <script src="panel.js"></script>
+</body>
+</html>

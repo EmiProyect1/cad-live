@@ -25,6 +25,11 @@ module CadLive
       check l.same_transform?(t1, t1.map { |v| v + 1e-12 }), 'tolera 1e-12'
       check !l.same_transform?(t1, t1.dup.tap { |t| t[0] += 1e-6 }), 'distingue 1e-6'
 
+      # Tras deshacer, un objeto libre cuyo último cambio fue de otra persona cuenta como suyo.
+      check l.owner_for(lock_owner: 'a', last_writer: 'b', undo: true) == 'a', 'owner_for: manda el bloqueo'
+      check l.owner_for(lock_owner: nil, last_writer: 'b', undo: true) == 'b', 'owner_for: deshacer usa último autor'
+      check l.owner_for(lock_owner: nil, last_writer: 'b', undo: false).nil?, 'owner_for: sin deshacer, libre'
+
       check l.selection_diff(Set['a', 'b'], Set['b', 'c']) == [Set['c'], Set['a']], 'selection_diff'
       puts 'OK'
     end

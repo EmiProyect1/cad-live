@@ -23,6 +23,12 @@ module CadLive
       end
     end
 
+    # Dueño efectivo para reconcile. Al deshacer, un cambio remoto deshecho
+    # no debe reenviarse como propio: el último autor cuenta como dueño.
+    def self.owner_for(lock_owner:, last_writer:, undo:)
+      lock_owner || (undo ? last_writer : nil)
+    end
+
     def self.selection_diff(prev, cur)
       [cur - prev, prev - cur]
     end
