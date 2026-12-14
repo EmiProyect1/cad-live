@@ -67,6 +67,13 @@ test('t desconocido se rechaza', () => {
   assert.equal(p({ t: 'zzz' }).ok, false);
 });
 
+test('t heredado de Object.prototype o no texto se rechaza sin lanzar', () => {
+  for (const raw of ['{"t":"__proto__"}', '{"t":"__defineGetter__"}', '{"t":"constructor"}', '{"t":{"toString":1}}']) {
+    const r = parseMessage(raw);
+    assert.equal(r.ok, false, raw);
+  }
+});
+
 test('campos extra se ignoran', () => {
   const r = p({ t: 'hello', clientId: G, name: 'Ana', extra: 1 });
   assert.equal(r.ok, true);

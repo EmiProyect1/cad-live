@@ -26,8 +26,9 @@ export function parseMessage(raw) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
     return { ok: false, error: 'el mensaje debe ser un objeto' };
   }
-  const rule = rules[msg.t];
-  if (!rule) return { ok: false, error: `tipo de mensaje desconocido: ${String(msg.t).slice(0, 40)}` };
+  // hasOwn: "__proto__" o "constructor" no deben resolver a métodos heredados.
+  const rule = typeof msg.t === 'string' && Object.hasOwn(rules, msg.t) ? rules[msg.t] : null;
+  if (!rule) return { ok: false, error: `tipo de mensaje desconocido: ${typeof msg.t === 'string' ? msg.t.slice(0, 40) : typeof msg.t}` };
   if (!rule(msg)) return { ok: false, error: `mensaje ${msg.t} con formato inválido` };
   return { ok: true, msg };
 }

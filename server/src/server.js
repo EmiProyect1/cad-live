@@ -88,8 +88,14 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000 } = {}
       const r = parseMessage(raw);
       if (!r.ok) return send(ws, { t: 'error', error: r.error });
       if (!me && r.msg.t !== 'hello') return send(ws, { t: 'error', error: 'falta hello' });
-      const result = handlers[r.msg.t](ws, me, r.msg);
-      if (r.msg.t === 'hello' && result) me = result;
+      try {
+        const result = handlers[r.msg.t](ws, me, r.msg);
+        if (r.msg.t === 'hello' && result) me = result;
+      } catch (err) {
+        // Un error al atender a un cliente no debe tumbar la sesión de todos.
+        console.error('error atendiendo mensaje:', err);
+        send(ws, { t: 'error', error: 'error interno' });
+      }
     });
 
     ws.on('close', () => {
