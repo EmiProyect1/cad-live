@@ -39,6 +39,29 @@ Marca cada uno con ✅ o ❌ y anota lo que viste.
 - ¿Mover un grupo con la herramienta Mover **sin** seleccionarlo antes se sincroniza? En la fase 0 se espera que sí, pero sin bloqueo.
 - ¿El panel sigue conectado si se minimiza?
 
+## Prueba automática de punta a punta
+
+`powershell -ExecutionPolicy Bypass -File sketchup\test\e2e\run.ps1` hace lo siguiente:
+
+1. Levanta un servidor en el puerto 8555, con 5 s de gracia.
+2. Abre **dos SketchUp 2026 reales** sobre copias de la plantilla vacía.
+3. Cada uno corre un guion (`e2e_a.rb` para «Ana» y `e2e_b.rb` para «Beto») que selecciona, mueve, desbloquea a mano y pulsa Ctrl+Z mediante la API.
+4. Imprime los PASS y FAIL de cada uno. Tarda alrededor de 1 minuto.
+
+Cubre los criterios 1, 2, 3, 5 y 8. El 4 (liberación tras la gracia) y el 7 (500 objetos, limitador) los cubren las pruebas del servidor (`npm test`).
+
 ## Resultados
 
-_(Fecha, versión de SketchUp, quién probó y notas.)_
+**2026-12-14, SketchUp 2026, una PC (prueba automática):** 12 PASS y 0 FAIL.
+- B ve el movimiento y el bloqueo de A, y el overlay tiene el nombre de Ana.
+- El desbloqueo a mano seguido de un movimiento se revierte y el objeto vuelve a quedar bloqueado.
+- Ctrl+Z en B no deshace el movimiento de A.
+- Cuando A suelta el objeto, B puede tomarlo y moverlo, y A lo ve.
+
+**Pendiente, prueba manual con personas:**
+- criterio 1 en dos PCs por Tailscale (wss);
+- criterio 4 con SketchUp cerrado de verdad;
+- criterio 6;
+- criterio 9 (herramienta Mover activa);
+- ver el overlay a simple vista;
+- y los riesgos de la lista de arriba.

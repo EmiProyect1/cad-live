@@ -1,0 +1,27 @@
+# Instancia A ("Ana"): selecciona y mueve el cubo 0, luego lo suelta y comprueba el movimiento de B.
+require_relative 'e2e_common'
+
+E = CadLiveE2E
+E.role = 'a'
+E.safe do
+  E.build_model
+  E.connect(ENV.fetch('CADLIVE_E2E_URL'), 'Ana')
+  E.run([
+    ['A conectada', -> { E.connected? }, -> { E.mark('a_connected') }],
+    ['B conectado', -> { E.marked?('b_connected') }, -> { E.model.selection.add(E.entity(0)) }],
+    ['A tiene el bloqueo', E.pause(1.5), lambda {
+      E.check 'A obtuvo el bloqueo del cubo 0', E.sync.instance_variable_get(:@owners)[E::GUIDS[0]] == E.connected?
+      E.user_move(0, [0, 50, 0])
+    }],
+    ['A movió', E.pause(1.5), -> { E.log("origen A cubo 0: #{E.origin(0)}"); E.mark('a_moved') }],
+    ['B revisó', -> { E.marked?('b_checked') }, lambda {
+      E.check 'el cubo 0 de A sigue donde A lo dejó', E.origin(0) == [0.0, 50.0, 0.0]
+      E.model.selection.clear
+      E.mark('a_released')
+    }],
+    ['B movió', -> { E.marked?('b_moved') }, -> {}],
+    ['A ve el movimiento de B', E.pause(1.5), lambda {
+      E.check 'A ve el cubo 0 movido por B', E.origin(0) == [0.0, 50.0, 20.0]
+    }]
+  ])
+end

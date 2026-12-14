@@ -40,3 +40,4 @@ npm test
 ```
 
 Lógica del plugin (Ruby 3.2): `ruby sketchup/test/logic_check.rb` debe imprimir `OK`.
+Punta a punta con dos SketchUp reales (~1 min): `powershell -ExecutionPolicy Bypass -File sketchup\test\e2e\run.ps1`.

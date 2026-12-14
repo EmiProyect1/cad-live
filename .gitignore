@@ -5,3 +5,4 @@ node_modules/
 .superpowers/
 *.crt
 *.key
+sketchup/test/e2e/out/

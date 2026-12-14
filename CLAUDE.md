@@ -18,6 +18,7 @@ Edición colaborativa en tiempo real para SketchUp 2026 (Windows). Más adelante
 
 - Pruebas del servidor: `cd server && npm test`
 - Lógica del plugin: `ruby sketchup/test/logic_check.rb` (Ruby 3.2, la versión de SketchUp; en esta PC está en `C:\Ruby32-x64`). También se puede cargar en la Consola Ruby de SketchUp con `load`. Debe imprimir `OK`.
+- Punta a punta (abre dos SketchUp 2026 reales, ~1 min): `powershell -ExecutionPolicy Bypass -File sketchup\test\e2e\run.ps1` debe terminar en `0 FAIL/ERROR`.
 
 ## Reglas
 

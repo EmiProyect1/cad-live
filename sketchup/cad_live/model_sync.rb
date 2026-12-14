@@ -210,7 +210,24 @@ module CadLive
         end
       end
       apply_transforms(reverts)
+      relock_foreign(dirty)
       changes.each_slice(OP_CHUNK) { |s| @send.call(t: 'op', changes: s) }
+    end
+
+    # Si alguien desbloqueó a mano un objeto ajeno, se vuelve a bloquear.
+    def relock_foreign(guids)
+      todo = guids.filter_map do |g|
+        e = @index[g]
+        owner = @owners[g]
+        [g, e] if owner && owner != @me && e&.valid? && !e.locked?
+      end
+      return if todo.empty?
+      with_op('cad-live: bloqueo') do
+        todo.each do |g, e|
+          e.locked = true
+          @locked_by_us << g
+        end
+      end
     end
 
     def attach_observers
