@@ -69,7 +69,7 @@
 
 ---
 
-### Tarea 1: base del repositorio y validación de mensajes
+### Task 1: base del repositorio y validación de mensajes
 
 **Archivos:**
 - Crear: `README.md`, `CLAUDE.md`, `LICENSE`, `.gitignore`, `server/package.json`, `server/.env.example`, `server/src/validate.js`
@@ -103,7 +103,7 @@
 - [ ] **Paso 5:** `npm test` → todo PASA.
 - [ ] **Paso 6:** commit con el mensaje «base del repo y validación de mensajes».
 
-### Tarea 2: gestor de bloqueos
+### Task 2: gestor de bloqueos
 
 **Archivos:**
 - Crear: `server/src/locks.js`
@@ -131,7 +131,7 @@
 - [ ] **Paso 4:** `npm test` → PASA.
 - [ ] **Paso 5:** commit con el mensaje «gestor de bloqueos».
 
-### Tarea 3: servidor WebSocket
+### Task 3: servidor WebSocket
 
 **Archivos:**
 - Crear: `server/src/server.js`, `server/src/main.js`
@@ -167,7 +167,7 @@
 - [ ] **Paso 5:** `npm start` sin `.env` → imprime `ws://0.0.0.0:8443` y el aviso de solo desarrollo.
 - [ ] **Paso 6:** commit con el mensaje «servidor websocket con bloqueos y reenvío».
 
-### Tarea 4: lógica pura del plugin
+### Task 4: lógica pura del plugin
 
 **Archivos:**
 - Crear: `sketchup/cad_live/logic.rb`
@@ -194,7 +194,7 @@
 - [ ] **Paso 4:** volver a cargarlo → imprime `OK`.
 - [ ] **Paso 5:** commit con el mensaje «lógica pura del plugin».
 
-### Tarea 5: extensión de SketchUp (Ruby, panel y overlay)
+### Task 5: extensión de SketchUp (Ruby, panel y overlay)
 
 **Archivos:**
 - Crear:
@@ -262,7 +262,7 @@
   - Copiar y pegar un grupo y volver a preparar → «1 GUID asignado».
 - [ ] **Paso 10:** commit con el mensaje «extensión de SketchUp: sync de transformaciones, bloqueos y overlay».
 
-### Tarea 6: Tailscale, guía de prueba y prueba con dos SketchUp
+### Task 6: Tailscale, guía de prueba y prueba con dos SketchUp
 
 **Archivos:**
 - Crear: `docs/tailscale.md`, `docs/pruebas/fase0.md`
