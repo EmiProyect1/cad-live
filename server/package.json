@@ -1,0 +1,18 @@
+{
+  "name": "cad-live-server",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Servidor de cad-live: bloqueos y reenvío de cambios entre SketchUp",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/main.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}
