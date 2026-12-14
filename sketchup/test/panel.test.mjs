@@ -62,3 +62,14 @@ test('corregir la URL mientras conecta: los reintentos usan la URL nueva', async
   timers[0]();
   assert.deepEqual(sockets.slice(1).map((s) => s.url), ['ws://b', 'ws://b']);
 });
+
+test('el panel muestra cuántos objetos se sincronizan y avisa si no hay ninguno', () => {
+  const { cadLive, sockets, els } = setup();
+  els.connect.onclick();
+  sockets[0].open();
+  sockets[0].onmessage({ data: JSON.stringify({ t: 'welcome', you: { id: 'c-1' }, users: [] }) });
+  cadLive.synced(3);
+  assert.match(els.status.textContent, /Conectado.*3 objetos/);
+  cadLive.synced(0);
+  assert.match(els.status.textContent, /Preparar modelo compartido/);
+});

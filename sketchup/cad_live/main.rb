@@ -43,6 +43,10 @@ module CadLive
     @dialog.execute_script("cadLive.send(#{obj.to_json})") if @dialog&.visible?
   end
 
+  def self.panel_synced(count)
+    @dialog&.execute_script("cadLive.synced(#{Integer(count)})")
+  end
+
   def self.open_panel
     return @dialog.bring_to_front if @dialog&.visible?
 
@@ -64,7 +68,7 @@ module CadLive
       Sketchup.write_default('cad_live', 'name', name)
     end
     @dialog.add_action_callback('message') do |_ctx, json|
-      @sync ||= ModelSync.new(Sketchup.active_model, method(:send_to_server))
+      @sync ||= ModelSync.new(Sketchup.active_model, method(:send_to_server), method(:panel_synced))
       @sync.on_message(json)
     end
     @dialog.add_action_callback('disconnected') { |_ctx| @sync&.on_disconnected }

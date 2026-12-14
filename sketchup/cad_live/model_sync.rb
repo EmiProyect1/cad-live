@@ -6,9 +6,10 @@ module CadLive
     GUID_CHUNK = 1000
     FLUSH_DELAY = 0.1 # s: junta los eventos de un arrastre en vez de enviar uno por cuadro
 
-    def initialize(model, sender)
+    def initialize(model, sender, on_synced = nil)
       @model = model
       @send = sender
+      @on_synced = on_synced # recibe cuántos objetos se sincronizan, para el panel
       @index = {}       # guid -> entidad
       @server = {}      # guid -> transformación conocida del servidor (16 números)
       @owners = {}      # guid -> clientId que lo tiene bloqueado
@@ -93,6 +94,7 @@ module CadLive
       @selected = Logic.owned_guids(m['locks'], @me)
       schedule
       puts "cad-live: conectado como #{@me}, #{@index.size} objetos sincronizados"
+      @on_synced&.call(@index.size)
     end
 
     def remember_users(list)
@@ -129,9 +131,12 @@ module CadLive
     def apply_transforms(pairs)
       found = pairs.filter_map do |g, t|
         e = @index[g]
-        next [e, t] if e&.valid?
-        puts "cad-live: GUID desconocido #{g}, se ignora"
-        nil
+        unless e&.valid?
+          puts "cad-live: GUID desconocido #{g}, se ignora"
+          next
+        end
+        # Lo que ya está en su lugar no se toca: evita pasos vacíos en la lista de deshacer.
+        [e, t] unless Logic.same_transform?(e.transformation.to_a, t)
       end
       return if found.empty?
       with_op('cad-live: cambio remoto') do
@@ -181,6 +186,9 @@ module CadLive
 
     def flush_selection
       current = Set.new(@model.selection.filter_map { |e| guid_of(e) })
+      # Editar un grupo por dentro deja la selección vacía, pero se sigue trabajando en él.
+      top = @model.active_path&.first
+      current << guid_of(top) if top && guid_of(top)
       added, removed = Logic.selection_diff(@selected, current)
       @selected = current
       added.each_slice(GUID_CHUNK) { |s| @send.call(t: 'lock.req', guids: s) }
@@ -298,6 +306,7 @@ module CadLive
 
     def onTransactionUndo(_model) = @sync.undo_or_redo
     def onTransactionRedo(_model) = @sync.undo_or_redo
+    def onActivePathChanged(_model) = @sync.selection_changed
     def onPreSaveModel(_model) = @sync.before_save
     def onPostSaveModel(_model) = @sync.after_save
   end

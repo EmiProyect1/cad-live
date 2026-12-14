@@ -73,6 +73,12 @@ window.cadLive = (() => {
       $('name').value = s.name || '';
       $('connect').onclick = connect;
     },
+    // Ruby avisa cuántos objetos con GUID encontró: 0 suele ser un modelo sin preparar.
+    synced(n) {
+      status(n > 0
+        ? `Conectado · ${n} objetos sincronizados`
+        : 'Conectado, pero sin objetos: usa Extensiones → cad-live → Preparar modelo compartido');
+    },
     send(obj) {
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
     },

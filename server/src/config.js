@@ -1,6 +1,6 @@
 // Lee y valida la configuración del .env; un valor raro debe impedir el arranque, no fallar en silencio.
 function int(env, name, def, min, max) {
-  const raw = env[name] ?? String(def);
+  const raw = env[name] || String(def); // vacío en el .env = valor por defecto
   const n = Number(raw);
   if (!/^\d+$/.test(raw.trim()) || n < min || n > max) {
     throw new Error(`${name} debe ser un número entero entre ${min} y ${max} (llegó "${raw}")`);

@@ -4,6 +4,7 @@ import { readConfig } from '../src/config.js';
 
 test('valores por defecto', () => {
   assert.deepEqual(readConfig({}), { port: 8443, graceMs: 60000, tlsCert: undefined, tlsKey: undefined });
+  assert.equal(readConfig({ PORT: '', LOCK_GRACE_MS: '', TLS_CERT: '', TLS_KEY: '' }).graceMs, 60000);
 });
 
 test('lee números válidos', () => {

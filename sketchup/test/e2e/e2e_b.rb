@@ -63,10 +63,15 @@ E.safe do
     ['A bloqueó el cubo 1', -> { E.marked?('a_locked1') }, -> {}],
     ['B ve el cubo 1 bloqueado', E.pause(1.5), lambda {
       E.check 'el cubo 1 está bloqueado en B', E.entity(1).locked?
+      E.mark('b_saw1')
+    }],
+    ['A entró al cubo 2', -> { E.marked?('a_entered2') }, -> {}],
+    ['B ve el cubo 2 bloqueado', E.pause(1.5), lambda {
+      E.check 'editar un grupo por dentro lo mantiene bloqueado', E.entity(2).locked?
       CadLive.instance_variable_get(:@dialog).close
     }],
     ['B cerró el panel', E.pause(1.5), lambda {
-      E.check 'al cerrar el panel se quitan los bloqueos ajenos', !E.entity(1).locked?
+      E.check 'al cerrar el panel se quitan los bloqueos ajenos', !E.entity(1).locked? && !E.entity(2).locked?
       E.check 'al cerrar el panel el overlay queda vacío', E.sync.foreign_locks.empty?
     }]
   ])

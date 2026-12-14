@@ -26,6 +26,12 @@ E.safe do
       E.model.selection.add(E.entity(1))
     }],
     ['A bloqueó el cubo 1', E.pause(1.5), -> { E.mark('a_locked1') }],
+    ['B vio el cubo 1', -> { E.marked?('b_saw1') }, lambda {
+      # Doble clic para editar el grupo: la selección queda vacía pero se sigue trabajando en el cubo 2.
+      E.model.selection.clear
+      E.model.active_path = [E.entity(2)]
+    }],
+    ['A entró al cubo 2', E.pause(1.5), -> { E.mark('a_entered2') }],
     ['B cerró el panel', -> { E.marked?('b_fin') }, -> {}]
   ])
 end

@@ -54,7 +54,9 @@ Cubre los criterios 1, 2, 3, 5 y 8. El 4 (liberación tras la gracia) y el 7 (50
 
 ## Resultados
 
-**2026-12-14, SketchUp 2026, una PC (prueba automática, después de la revisión):** 18 PASS y 0 FAIL. A lo de abajo se suma:
+**2026-12-14, SketchUp 2026, una PC (prueba automática, con los arreglos menores):** 19 PASS y 0 FAIL. Se agregó la prueba "editar un grupo por dentro lo mantiene bloqueado".
+
+**2026-12-14 (después de la revisión):** 18 PASS y 0 FAIL. A lo de abajo se suma:
 - el `.skp` se guarda sin los bloqueos de otras personas;
 - Ctrl+Z no vuelve a bloquear un objeto libre;
 - cerrar el panel quita los bloqueos ajenos.
