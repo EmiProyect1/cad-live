@@ -8,7 +8,9 @@ import { createLocks } from './locks.js';
 export const PALETTE = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324'];
 const MAX_MSGS_PER_SEC = 100;
 
-export async function startServer({ port = 0, tls = null, graceMs = 60000, heartbeatMs = 15000 } = {}) {
+export async function startServer({
+  port = 0, tls = null, graceMs = 60000, heartbeatMs = 15000, helloTimeoutMs = 10000, maxObjects = 100000,
+} = {}) {
   const httpServer = tls ? https.createServer(tls) : http.createServer();
   const wss = new WebSocketServer({ server: httpServer, maxPayload: 64 * 1024 });
   const users = new Map(); // clientId -> { ws, name, color, timer }
@@ -61,7 +63,9 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000, heart
       const rejected = [];
       for (const c of m.changes) {
         const owner = locks.ownerOf(c.guid);
-        if (owner && owner !== me) rejected.push(c.guid);
+        // Tope de objetos: GUIDs inventados sin fin no deben llenar la memoria del servidor.
+        const full = !objects.has(c.guid) && objects.size >= maxObjects;
+        if ((owner && owner !== me) || full) rejected.push(c.guid);
         else {
           objects.set(c.guid, c.transform);
           accepted.push({ guid: c.guid, transform: c.transform });
@@ -84,6 +88,8 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000, heart
   wss.on('connection', (ws) => {
     let me = null;
     alive.add(ws);
+    // Quien no se presenta a tiempo solo ocupa una conexión.
+    const helloTimer = setTimeout(() => { if (!me) ws.close(1008, 'falta hello'); }, helloTimeoutMs);
     ws.on('pong', () => alive.add(ws));
     let windowStart = Date.now();
     let count = 0;
@@ -110,6 +116,7 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000, heart
     });
 
     ws.on('close', () => {
+      clearTimeout(helloTimer);
       const u = me && users.get(me);
       if (!u || u.ws !== ws) return; // ya la reemplazó una conexión nueva
       u.ws = null;

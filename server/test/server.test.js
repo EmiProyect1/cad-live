@@ -185,3 +185,30 @@ test('seleccionar 500 objetos: un solo lock.state con 500 entradas', async () =>
   a.send({ t: 'lock.req', guids });
   assert.equal((await a.next('lock.state')).locks.length, 500);
 });
+
+test('conexión que no manda hello a tiempo se cierra con 1008', async () => {
+  await srv.close();
+  srv = await startServer({ port: 0, helloTimeoutMs: 100 });
+  const c = await connect();
+  assert.equal(await Promise.race([c.closed, sleep(1000).then(() => 'sigue abierta')]), 1008);
+});
+
+test('quien sí manda hello no se cierra por el plazo', async () => {
+  await srv.close();
+  srv = await startServer({ port: 0, helloTimeoutMs: 100 });
+  const a = await join('Ana');
+  await sleep(200);
+  assert.equal(a.ws.readyState, WebSocket.OPEN);
+});
+
+test('al llegar al tope de objetos, los GUID nuevos se rechazan y los conocidos se aceptan', async () => {
+  await srv.close();
+  srv = await startServer({ port: 0, maxObjects: 2 });
+  const a = await join('Ana');
+  const [g1, g2, g3] = [randomUUID(), randomUUID(), randomUUID()];
+  a.send({ t: 'op', changes: [g1, g2].map((guid) => ({ guid, transform: ID })) });
+  await a.next('op');
+  a.send({ t: 'op', changes: [{ guid: g3, transform: ID }, { guid: g1, transform: MOVED }] });
+  assert.deepEqual((await a.next('reject')).guids, [g3]);
+  assert.deepEqual((await a.next('op')).changes, [{ guid: g1, transform: MOVED }]);
+});
