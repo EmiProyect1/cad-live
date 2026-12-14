@@ -25,9 +25,12 @@ window.cadLive = (() => {
   function open(url, name) {
     clearTimeout(retry);
     status('Conectando…');
-    ws = new WebSocket(url);
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', clientId, name }));
-    ws.onmessage = (e) => {
+    const sock = new WebSocket(url);
+    ws = sock;
+    // Una conexión vieja puede cerrarse después de abrir la nueva: solo cuenta la actual.
+    sock.onopen = () => sock.send(JSON.stringify({ t: 'hello', clientId, name }));
+    sock.onmessage = (e) => {
+      if (ws !== sock) return;
       const m = JSON.parse(e.data);
       if (m.t === 'welcome') {
         me = m.you.id;
@@ -38,7 +41,8 @@ window.cadLive = (() => {
       }
       sketchup.message(e.data);
     };
-    ws.onclose = () => {
+    sock.onclose = () => {
+      if (ws !== sock) return;
       ws = null;
       renderUsers([]);
       sketchup.disconnected();
