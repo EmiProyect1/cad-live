@@ -30,6 +30,10 @@ module CadLive
       check l.owner_for(lock_owner: nil, last_writer: 'b', undo: true) == 'b', 'owner_for: deshacer usa último autor'
       check l.owner_for(lock_owner: nil, last_writer: 'b', undo: false).nil?, 'owner_for: sin deshacer, libre'
 
+      # Al reconectar, lo que el servidor dice que es mío cuenta como "seleccionado" para poder soltarlo.
+      locks = [{ 'guid' => 'g1', 'owner' => 'yo' }, { 'guid' => 'g2', 'owner' => 'otro' }]
+      check l.owned_guids(locks, 'yo') == Set['g1'], 'owned_guids'
+
       check l.selection_diff(Set['a', 'b'], Set['b', 'c']) == [Set['c'], Set['a']], 'selection_diff'
       puts 'OK'
     end

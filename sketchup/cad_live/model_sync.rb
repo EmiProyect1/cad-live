@@ -87,7 +87,8 @@ module CadLive
       released = (@owners.keys - m['locks'].map { |l| l['guid'] }).map { |g| { 'guid' => g, 'owner' => nil } }
       set_owners(m['locks'] + released)
       attach_observers
-      @selected.clear
+      # Lo que sigue siendo mío en el servidor parte como seleccionado: si ya no lo está, el próximo flush lo suelta.
+      @selected = Logic.owned_guids(m['locks'], @me)
       schedule
       puts "cad-live: conectado como #{@me}, #{@index.size} objetos sincronizados"
     end

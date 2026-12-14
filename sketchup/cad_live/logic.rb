@@ -29,6 +29,10 @@ module CadLive
       lock_owner || (undo ? last_writer : nil)
     end
 
+    def self.owned_guids(locks, me)
+      Set.new(locks.select { |l| l['owner'] == me }.map { |l| l['guid'] })
+    end
+
     def self.selection_diff(prev, cur)
       [cur - prev, prev - cur]
     end
