@@ -34,6 +34,7 @@ Marca cada uno con ✅ o ❌ y anota lo que viste.
 | 9 | En B, la persona tiene la herramienta Mover activa cuando llega un cambio de A | No aparece ningún error y la operación de B no se pierde | | |
 | 10 | A selecciona 200 grupos y los arrastra con Mover | B ve el resultado final y A no se desconecta | | |
 | 11 | A cierra la tapa de la laptop (o se cae su Wi-Fi) teniendo algo seleccionado | En B el bloqueo desaparece en ~30 s + 60 s de gracia | | |
+| 12 | B dibuja una línea; A mueve un grupo libre; B pulsa Ctrl+Z dos veces | La primera vez se borra la línea de B y el grupo de A no se mueve; la segunda deshace lo anterior de B | | |
 
 ## Riesgos que hay que observar
 
@@ -54,14 +55,24 @@ Cubre los criterios 1, 2, 3, 5 y 8. El 4 (liberación tras la gracia) y el 7 (50
 
 ## Resultados
 
-**2026-12-14, SketchUp 2026, una PC (prueba automática, con los arreglos menores):** 19 PASS y 0 FAIL. Se agregó la prueba "editar un grupo por dentro lo mantiene bloqueado".
+**2026-12-14, SketchUp 2026, una PC (prueba automática, con Ctrl+Z corregido):** 24 PASS y 0 FAIL, en dos corridas seguidas. Se agregaron estas pruebas:
+- Ctrl+Z deshace el último movimiento propio aunque hayan llegado cambios de otros;
+- Ctrl+Z no deshace el cambio de otra persona;
+- tras Ctrl+Z, los bloqueos ajenos siguen puestos;
+- editar un grupo por dentro lo mantiene bloqueado.
+
+Ahora la prueba guarda y vuelve a abrir el modelo antes de empezar, como cuando se abre un archivo, para que Deshacer parta vacío.
+
+**Con los arreglos menores:** 19 PASS y 0 FAIL.
 
 **2026-12-14 (después de la revisión):** 18 PASS y 0 FAIL. A lo de abajo se suma:
 - el `.skp` se guarda sin los bloqueos de otras personas;
 - Ctrl+Z no vuelve a bloquear un objeto libre;
 - cerrar el panel quita los bloqueos ajenos.
 
-**Limitación conocida (deshacer):** cada cambio remoto y cada cambio de bloqueo entra en la pila de deshacer de quien lo recibe. Ctrl+Z nunca pisa el trabajo ajeno, pero mientras otras personas trabajan, el Ctrl+Z propio casi nunca llega a tu propio historial. Queda para la fase 1, donde se probarán operaciones transparentes.
+**Deshacer (Ctrl+Z):** los cambios que llegan de otras personas y los cambios de bloqueo se unen a tu última operación, en vez de ocupar un lugar propio en la lista de deshacer. Por eso Ctrl+Z deshace tu propio último cambio aunque otros sigan trabajando. Si en ese paso entró también un cambio ajeno, cad-live lo devuelve a su lugar enseguida.
+
+**Limitación conocida (rehacer):** al devolver los cambios ajenos, SketchUp vacía la lista de rehacer. Ctrl+Y solo funciona si nadie cambió nada mientras hacías ese paso. Antes de este arreglo tampoco funcionaba.
 
 **Primera corrida, 2026-12-14:** 12 PASS y 0 FAIL.
 - B ve el movimiento y el bloqueo de A, y el overlay tiene el nombre de Ana.

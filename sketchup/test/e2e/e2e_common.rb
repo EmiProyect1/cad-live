@@ -49,6 +49,13 @@ module CadLiveE2E
         grp.transform!(Geom::Transformation.translation([i * 30, 0, 0]))
         grp.set_attribute('cad_live', 'guid', g)
       end
+      # Como abrir un archivo de verdad: el modelo debe partir sin historial de Deshacer,
+      # o Ctrl+Z llegaría a "crear los cubos".
+      model.save
+      base = File.join(OUT, "#{role}_base.skp")
+      model.save_copy(base)
+      Sketchup.open_file(base)
+      log("modelo base: #{File.basename(model.path)}")
     end
 
     def connect(url, name)

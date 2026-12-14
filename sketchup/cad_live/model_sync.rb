@@ -152,7 +152,9 @@ module CadLive
 
     def with_op(name)
       @applying = true
-      @model.start_operation(name, true)
+      # Transparente: se une a la última operación de la persona en vez de ocupar un lugar propio
+      # en Deshacer; si Ctrl+Z también deshace lo remoto, el reconcile lo devuelve a su lugar.
+      @model.start_operation(name, true, false, true)
       yield
       @model.commit_operation
     rescue StandardError

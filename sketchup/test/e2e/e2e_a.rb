@@ -23,6 +23,7 @@ E.safe do
     ['A ve el movimiento de B', E.pause(1.5), lambda {
       E.check 'A ve el cubo 0 movido por B', E.origin(0) == [0.0, 50.0, 20.0]
       E.model.selection.clear
+      E.user_move(2, [0, 0, 30]) # cambio remoto que llega a B después de su propio movimiento
       E.model.selection.add(E.entity(1))
     }],
     ['A bloqueó el cubo 1', E.pause(1.5), -> { E.mark('a_locked1') }],

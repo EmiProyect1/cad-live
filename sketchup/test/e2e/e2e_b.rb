@@ -63,6 +63,18 @@ E.safe do
     ['A bloqueó el cubo 1', -> { E.marked?('a_locked1') }, -> {}],
     ['B ve el cubo 1 bloqueado', E.pause(1.5), lambda {
       E.check 'el cubo 1 está bloqueado en B', E.entity(1).locked?
+      E.check 'B ve el cubo 2 movido por A', E.origin(2) == [60.0, 0.0, 30.0]
+      Sketchup.send_action('editUndo:')
+    }],
+    ['B deshace con cambios ajenos de por medio', E.pause(1.5), lambda {
+      E.check 'Ctrl+Z deshace el último movimiento propio aunque lleguen cambios de otros', E.origin(0) == [0.0, 50.0, 0.0]
+      E.check 'Ctrl+Z no deshace el movimiento de A en el cubo 2', E.origin(2) == [60.0, 0.0, 30.0]
+      E.check 'tras Ctrl+Z el cubo 1 sigue bloqueado', E.entity(1).locked?
+      Sketchup.send_action('editRedo:')
+    }],
+    ['B rehace', E.pause(1.5), lambda {
+      # Limitación conocida: devolver los cambios ajenos tras Ctrl+Z vacía la lista de rehacer.
+      E.check 'tras Ctrl+Y el cubo 2 sigue donde lo dejó A', E.origin(2) == [60.0, 0.0, 30.0]
       E.mark('b_saw1')
     }],
     ['A entró al cubo 2', -> { E.marked?('a_entered2') }, -> {}],
