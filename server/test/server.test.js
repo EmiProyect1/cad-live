@@ -10,12 +10,12 @@ const MOVED = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 20, 0, 1];
 let srv;
 const clients = [];
 
-beforeEach(async () => { srv = await startServer({ port: 0, graceMs: 200 }); });
+beforeEach(async () => { srv = await startServer({ port: 0, graceMs: 200, heartbeatMs: 100 }); });
 afterEach(async () => { clients.forEach((c) => c.ws.terminate()); clients.length = 0; await srv.close(); });
 
 // Cliente de prueba: guarda todo lo que llega y permite esperar por tipo.
-function connect() {
-  const ws = new WebSocket(`ws://127.0.0.1:${srv.port}`);
+function connect(opts = {}) {
+  const ws = new WebSocket(`ws://127.0.0.1:${srv.port}`, opts);
   const inbox = [];
   const c = { ws, inbox };
   c.closed = new Promise((res) => ws.on('close', (code) => res(code)));
@@ -37,8 +37,8 @@ function connect() {
   return new Promise((res) => ws.on('open', () => res(c)));
 }
 
-async function join(name, clientId = randomUUID()) {
-  const c = await connect();
+async function join(name, clientId = randomUUID(), opts = {}) {
+  const c = await connect(opts);
   c.send({ t: 'hello', clientId, name });
   c.welcome = await c.next('welcome');
   c.id = c.welcome.you.id;
@@ -135,6 +135,21 @@ test('reconexión dentro de la gracia conserva los bloqueos', async () => {
   assert.equal(a2.welcome.you.color, a.welcome.you.color);
   assert.deepEqual(a2.welcome.locks, [{ guid: g1, owner: a.id }]);
   await b.none('lock.state', 400);
+});
+
+test('conexión medio abierta (no responde ping): se corta y sus bloqueos se liberan', async () => {
+  const a = await join('Ana', randomUUID(), { autoPong: false }); // como una laptop dormida
+  const b = await join('Beto');
+  const g1 = randomUUID();
+  a.send({ t: 'lock.req', guids: [g1] });
+  await b.next('lock.state');
+  assert.deepEqual((await b.next('lock.state', 2000)).locks, [{ guid: g1, owner: null }]);
+});
+
+test('un cliente que responde ping sigue conectado', async () => {
+  const a = await join('Ana');
+  await sleep(450);
+  assert.equal(a.ws.readyState, WebSocket.OPEN);
 });
 
 test('mensaje inválido: error y la conexión sigue abierta', async () => {

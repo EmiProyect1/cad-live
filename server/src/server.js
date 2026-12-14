@@ -8,7 +8,7 @@ import { createLocks } from './locks.js';
 export const PALETTE = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#9a6324'];
 const MAX_MSGS_PER_SEC = 100;
 
-export async function startServer({ port = 0, tls = null, graceMs = 60000 } = {}) {
+export async function startServer({ port = 0, tls = null, graceMs = 60000, heartbeatMs = 15000 } = {}) {
   const httpServer = tls ? https.createServer(tls) : http.createServer();
   const wss = new WebSocketServer({ server: httpServer, maxPayload: 64 * 1024 });
   const users = new Map(); // clientId -> { ws, name, color, timer }
@@ -72,8 +72,19 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000 } = {}
     },
   };
 
+  // Latido: una laptop dormida o una red caída no avisan con un cierre; sin pong, se corta.
+  const alive = new WeakSet();
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+  }, heartbeatMs);
+
   wss.on('connection', (ws) => {
     let me = null;
+    alive.add(ws);
+    ws.on('pong', () => alive.add(ws));
     let windowStart = Date.now();
     let count = 0;
 
@@ -117,6 +128,7 @@ export async function startServer({ port = 0, tls = null, graceMs = 60000 } = {}
   return {
     port: httpServer.address().port,
     async close() {
+      clearInterval(heartbeat);
       for (const u of users.values()) clearTimeout(u.timer);
       for (const ws of wss.clients) ws.terminate();
       await new Promise((res) => wss.close(() => httpServer.close(() => res())));
