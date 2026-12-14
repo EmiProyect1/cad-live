@@ -4,6 +4,7 @@ module CadLive
   class ModelSync
     OP_CHUNK = 100 # cambios por mensaje: ~350 bytes c/u, por debajo del límite de 64 KiB
     GUID_CHUNK = 1000
+    FLUSH_DELAY = 0.1 # s: junta los eventos de un arrastre en vez de enviar uno por cuadro
 
     def initialize(model, sender)
       @model = model
@@ -13,7 +14,8 @@ module CadLive
       @owners = {}      # guid -> clientId que lo tiene bloqueado
       @last_from = {}   # guid -> clientId del último cambio aceptado
       @users = {}       # clientId -> { name:, color: } (no se borran, para nombrar bloqueos en gracia)
-      @locked_by_us = Set.new
+      @managed = Set.new  # guids cuyo bloqueo nativo puso cad-live (para poder quitarlo)
+      @relock_after_save = []
       @selected = Set.new
       @dirty = Set.new
       @undo_dirty = Set.new
@@ -109,22 +111,14 @@ module CadLive
     end
 
     def set_owners(locks)
-      lock_changes = []
       deselect = []
       locks.each do |l|
-        g = l['guid']
         owner = l['owner']
-        owner ? @owners[g] = owner : @owners.delete(g)
-        e = @index[g]
-        next unless e&.valid?
-        if owner && owner != @me
-          deselect << e
-          lock_changes << [e, true] if !e.locked? && @locked_by_us.add?(g)
-        elsif @locked_by_us.delete?(g)
-          lock_changes << [e, false]
-        end
+        owner ? @owners[l['guid']] = owner : @owners.delete(l['guid'])
+        e = @index[l['guid']]
+        deselect << e if e&.valid? && foreign?(l['guid'])
       end
-      with_op('cad-live: bloqueo') { lock_changes.each { |e, v| e.locked = v } } unless lock_changes.empty?
+      sync_locks(locks.map { |l| l['guid'] })
       unless deselect.empty?
         @selected.subtract(deselect.map { |e| guid_of(e) })
         @model.selection.remove(deselect)
@@ -173,7 +167,7 @@ module CadLive
     def schedule
       return if @scheduled
       @scheduled = true
-      UI.start_timer(0, false) do
+      UI.start_timer(FLUSH_DELAY, false) do
         @scheduled = false
         flush
       end
@@ -211,25 +205,59 @@ module CadLive
         end
       end
       apply_transforms(reverts)
-      relock_foreign(dirty)
+      sync_locks(dirty)
       changes.each_slice(OP_CHUNK) { |s| @send.call(t: 'op', changes: s) }
     end
 
-    # Si alguien desbloqueó a mano un objeto ajeno, se vuelve a bloquear.
-    def relock_foreign(guids)
-      todo = guids.filter_map do |g|
+    def foreign?(guid)
+      owner = @owners[guid]
+      owner && owner != @me
+    end
+
+    # El bloqueo nativo sigue al dueño: lo ajeno bloqueado (aunque alguien lo desbloquee a mano
+    # o lo deshaga con Ctrl+Z), y lo que cad-live bloqueó y ya no es ajeno, libre.
+    # Un bloqueo que la persona puso por su cuenta (no está en @managed) no se toca.
+    def sync_locks(guids)
+      changes = guids.filter_map do |g|
         e = @index[g]
-        owner = @owners[g]
-        [g, e] if owner && owner != @me && e&.valid? && !e.locked?
-      end
-      return if todo.empty?
-      with_op('cad-live: bloqueo') do
-        todo.each do |g, e|
-          e.locked = true
-          @locked_by_us << g
+        next unless e&.valid?
+        if foreign?(g) && !e.locked?
+          @managed << g
+          [e, true]
+        elsif !foreign?(g) && e.locked? && @managed.include?(g)
+          [e, false]
         end
       end
+      set_locked(changes) unless changes.empty?
     end
+
+    def set_locked(changes)
+      with_op('cad-live: bloqueo') { changes.each { |e, v| e.locked = v } }
+    end
+
+    public
+
+    # Al guardar, el .skp no debe llevar los bloqueos de otras personas.
+    def before_save
+      @relock_after_save = @managed.filter_map do |g|
+        e = @index[g]
+        e if e&.valid? && e.locked?
+      end
+      set_locked(@relock_after_save.map { |e| [e, false] }) unless @relock_after_save.empty?
+    end
+
+    def after_save
+      set_locked(@relock_after_save.map { |e| [e, true] }) unless @relock_after_save.empty?
+      @relock_after_save = []
+    end
+
+    # Panel cerrado: sin servidor no hay bloqueos ajenos que respetar.
+    def detach
+      set_owners(@owners.keys.map { |g| { 'guid' => g, 'owner' => nil } })
+      @me = nil
+    end
+
+    private
 
     def attach_observers
       return if @observers
@@ -270,5 +298,7 @@ module CadLive
 
     def onTransactionUndo(_model) = @sync.undo_or_redo
     def onTransactionRedo(_model) = @sync.undo_or_redo
+    def onPreSaveModel(_model) = @sync.before_save
+    def onPostSaveModel(_model) = @sync.after_save
   end
 end

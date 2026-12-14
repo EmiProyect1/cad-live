@@ -68,6 +68,7 @@ module CadLive
       @sync.on_message(json)
     end
     @dialog.add_action_callback('disconnected') { |_ctx| @sync&.on_disconnected }
+    @dialog.set_on_closed { @sync&.detach }
     @dialog.show
   end
 

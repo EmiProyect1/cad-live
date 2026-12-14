@@ -28,11 +28,28 @@ E.safe do
     }],
     ['B pulsó Ctrl+Z', E.pause(1.5), lambda {
       E.check 'Ctrl+Z en B no deshace el movimiento de A', E.origin(0) == [0.0, 50.0, 0.0]
+    }],
+    ['B guarda con un bloqueo ajeno', E.pause(0.5), lambda {
+      # SketchUp no deja cargar un modelo en sí mismo: se mira el estado en el momento de guardar.
+      # Este observer se registra después del de cad-live, así que ve lo que se escribe.
+      probe = Class.new(Sketchup::ModelObserver) do
+        attr_reader :locked_at_save
+        def onPreSaveModel(_m) = (@locked_at_save = CadLiveE2E.entity(0).locked?)
+      end.new
+      E.model.add_observer(probe)
+      E.model.save(File.join(E::OUT, 'b_saved.skp'))
+      E.model.remove_observer(probe)
+      E.check 'el .skp se guarda sin el bloqueo de otra persona', probe.locked_at_save == false
+      E.check 'tras guardar, el cubo 0 sigue bloqueado en B', E.entity(0).locked?
       E.mark('b_checked')
     }],
     ['A soltó', -> { E.marked?('a_released') }, -> {}],
     ['B ve el desbloqueo', E.pause(1.5), lambda {
       E.check 'el cubo 0 queda libre en B', !E.entity(0).locked?
+      Sketchup.send_action('editUndo:')
+    }],
+    ['B deshace tras el desbloqueo', E.pause(1.5), lambda {
+      E.check 'Ctrl+Z no vuelve a bloquear un objeto libre', !E.entity(0).locked?
       E.model.selection.add(E.entity(0))
     }],
     ['B tiene el bloqueo', E.pause(1.5), lambda {
@@ -42,6 +59,15 @@ E.safe do
     ['B movió', E.pause(1.5), lambda {
       E.check 'el movimiento propio de B se queda', E.origin(0) == [0.0, 50.0, 20.0]
       E.mark('b_moved')
+    }],
+    ['A bloqueó el cubo 1', -> { E.marked?('a_locked1') }, -> {}],
+    ['B ve el cubo 1 bloqueado', E.pause(1.5), lambda {
+      E.check 'el cubo 1 está bloqueado en B', E.entity(1).locked?
+      CadLive.instance_variable_get(:@dialog).close
+    }],
+    ['B cerró el panel', E.pause(1.5), lambda {
+      E.check 'al cerrar el panel se quitan los bloqueos ajenos', !E.entity(1).locked?
+      E.check 'al cerrar el panel el overlay queda vacío', E.sync.foreign_locks.empty?
     }]
   ])
 end
